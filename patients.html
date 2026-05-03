@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCore – Patients</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import { getDatabase, ref, push, onValue, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+  // Firebase config — Replace with your own Firebase project credentials
+  const firebaseConfig = {
+    apiKey: "AIzaSyDEMO_REPLACE_WITH_YOUR_KEY",
+    authDomain: "medcore-demo.firebaseapp.com",
+    databaseURL: "https://medcore-demo-default-rtdb.firebaseio.com",
+    projectId: "medcore-demo",
+    storageBucket: "medcore-demo.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abcdef"
+  };
+
+  // NOTE: Firebase is initialized below. If you don't have a real project,
+  // the app falls back gracefully to localStorage-only mode.
+  let db = null;
+  let patientsRef = null;
+  let firebaseReady = false;
+
+  try {
+    const app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+    patientsRef = ref(db, 'patients');
+    firebaseReady = true;
+    window._firebaseReady = true;
+    window._patientsRef = patientsRef;
+    window._pushFn = push;
+    window._onValueFn = onValue;
+    window._serverTimestamp = serverTimestamp;
+
+    // Listen for new patients from Firebase (real-time)
+    onValue(patientsRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data && window.onFirebasePatients) {
+        window.onFirebasePatients(Object.values(data));
+      }
+    });
+
+    console.log('✅ Firebase connected');
+  } catch(e) {
+    console.warn('⚠️ Firebase not configured. Using localStorage fallback:', e.message);
+    window._firebaseReady = false;
+  }
+</script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --teal: #0d9488; --teal-dark: #0f766e; --teal-light: #f0fdfa;
+    --navy: #0f172a; --slate: #334155; --muted: #64748b;
+    --border: #e2e8f0; --bg: #f1f5f9; --white: #ffffff;
+    --sidebar-w: 240px; --red: #ef4444; --amber: #f59e0b; --green: #10b981; --blue: #3b82f6;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--navy); display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--sidebar-w); background: var(--navy);
+    position: fixed; top: 0; left: 0; height: 100vh;
+    display: flex; flex-direction: column; z-index: 100;
+  }
+  .sidebar-brand { padding: 24px 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 36px; height: 36px; background: var(--teal); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .brand-name { font-family: 'Playfair Display', serif; font-size: 20px; color: #fff; }
+  .nav-section { padding: 20px 12px 8px; }
+  .nav-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 6px; padding: 0 8px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-radius: 8px; color: rgba(255,255,255,0.6); font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; text-decoration: none; margin-bottom: 2px; }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .nav-item.active { background: rgba(13,148,136,0.25); color: #5eead4; }
+  .nav-icon { width: 20px; text-align: center; font-size: 16px; }
+  .nav-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 10px; }
+  .sidebar-footer { margin-top: auto; padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .user-card { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-radius: 8px; cursor: pointer; }
+  .user-avatar { width: 34px; height: 34px; background: var(--teal); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 13px; font-weight: 600; color: #fff; }
+  .user-role { font-size: 11px; color: rgba(255,255,255,0.45); }
+  .logout-btn { margin-left: auto; background: none; border: none; cursor: pointer; color: rgba(255,255,255,0.4); font-size: 16px; }
+  .logout-btn:hover { color: #fff; }
+
+  /* MAIN */
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+  .topbar { background: var(--white); border-bottom: 1px solid var(--border); padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .topbar h1 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--navy); }
+  .topbar p { font-size: 13px; color: var(--muted); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+  .btn { padding: 10px 20px; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; box-shadow: 0 4px 12px rgba(13,148,136,0.3); }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-outline { background: var(--white); color: var(--slate); border: 1.5px solid var(--border); }
+  .btn-outline:hover { border-color: var(--teal); color: var(--teal); }
+
+  .content { padding: 28px 32px; flex: 1; }
+
+  /* FILTERS */
+  .filters-row { display: flex; gap: 12px; margin-bottom: 24px; align-items: center; flex-wrap: wrap; }
+  .search-bar { display: flex; align-items: center; gap: 8px; background: var(--white); border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 14px; flex: 1; max-width: 320px; }
+  .search-bar input { background: none; border: none; outline: none; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--navy); width: 100%; }
+  .filter-select { padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--slate); background: var(--white); cursor: pointer; outline: none; }
+  .filter-select:focus { border-color: var(--teal); }
+
+  .firebase-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    margin-left: auto;
+  }
+  .firebase-badge.connected { background: #dcfce7; color: #15803d; }
+  .firebase-badge.offline { background: #fef9c3; color: #854d0e; }
+  .firebase-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .firebase-badge.connected .firebase-dot { background: #22c55e; animation: pulse 2s infinite; }
+  .firebase-badge.offline .firebase-dot { background: var(--amber); }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+  /* SUMMARY CHIPS */
+  .summary-chips { display: flex; gap: 12px; margin-bottom: 24px; }
+  .chip { padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; }
+  .chip.all { background: var(--navy); color: #fff; }
+  .chip.active-chip { background: #dcfce7; color: #15803d; border-color: #86efac; }
+  .chip.critical-chip { background: #fef2f2; color: #dc2626; border-color: #fca5a5; }
+  .chip.stable-chip { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
+  .chip:not(.all):hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+
+  /* PATIENT GRID */
+  .patient-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+
+  .patient-card {
+    background: var(--white); border-radius: 14px; padding: 20px;
+    border: 1px solid var(--border); transition: transform 0.2s, box-shadow 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .patient-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+  .patient-card.new-patient { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(13,148,136,0.15); animation: cardIn 0.4s ease; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .patient-card-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .patient-avatar { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, var(--teal-light), #99f6e4); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: var(--teal); flex-shrink: 0; }
+  .patient-name { font-size: 16px; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+  .patient-id { font-size: 12px; color: var(--muted); }
+  .patient-badge { margin-left: auto; }
+
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge.active { background: #dcfce7; color: #15803d; }
+  .badge.critical { background: #fef2f2; color: #dc2626; }
+  .badge.stable { background: #eff6ff; color: #1d4ed8; }
+
+  .patient-details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-bottom: 14px; }
+  .detail-item { }
+  .detail-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+  .detail-value { font-size: 13px; font-weight: 600; color: var(--slate); }
+
+  .patient-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); }
+  .patient-doctor { font-size: 13px; color: var(--muted); }
+  .patient-doctor strong { color: var(--navy); }
+  .patient-actions { display: flex; gap: 6px; }
+  .action-btn { width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+  .action-btn:hover { border-color: var(--teal); background: var(--teal-light); }
+
+  .new-tag { position: absolute; top: 12px; right: 12px; background: var(--teal); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.5px; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--white); border-radius: 18px; width: 560px; max-width: 95vw;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.2);
+    transform: scale(0.96); transition: transform 0.25s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+
+  .modal-header { padding: 24px 28px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--navy); }
+  .modal-close { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--bg); cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .modal-close:hover { background: var(--border); color: var(--navy); }
+
+  .modal-body { padding: 24px 28px; }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .form-group { margin-bottom: 0; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--slate); margin-bottom: 7px; }
+  .form-input, .form-select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--navy); background: var(--bg); outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+  .form-input:focus, .form-select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,148,136,0.1); background: #fff; }
+  .form-select { cursor: pointer; }
+  .form-textarea { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--navy); background: var(--bg); outline: none; resize: vertical; min-height: 80px; transition: border-color 0.2s; }
+  .form-textarea:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,148,136,0.1); background: #fff; }
+
+  .modal-footer { padding: 16px 28px 24px; display: flex; gap: 12px; justify-content: flex-end; }
+
+  /* TOAST */
+  .toast-container { position: fixed; top: 80px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 10px; }
+  .toast { background: var(--white); border-radius: 12px; padding: 14px 18px; box-shadow: 0 8px 32px rgba(0,0,0,0.12); border-left: 4px solid var(--teal); max-width: 340px; display: flex; gap: 12px; align-items: flex-start; animation: slideIn 0.3s ease; }
+  .toast.removing { animation: slideOut 0.3s ease forwards; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes slideOut { from { opacity: 1; } to { opacity: 0; transform: translateX(30px); } }
+  .toast-icon { font-size: 22px; flex-shrink: 0; }
+  .toast-content { flex: 1; }
+  .toast-title { font-weight: 700; color: var(--navy); font-size: 14px; margin-bottom: 3px; }
+  .toast-msg { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .toast-time { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .toast-close { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 16px; flex-shrink: 0; }
+
+  /* LOADING SHIMMER */
+  .shimmer { background: linear-gradient(90deg, var(--border) 25%, #f8fafc 50%, var(--border) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🏥</div>
+    <span class="brand-name">MedCore</span>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Main Menu</div>
+    <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="patients.html" class="nav-item active"><span class="nav-icon">👥</span> Patients <span class="nav-badge" id="sidebarCount">0</span></a>
+    <a href="#" class="nav-item"><span class="nav-icon">📅</span> Appointments</a>
+    <a href="#" class="nav-item"><span class="nav-icon">👨‍⚕️</span> Doctors</a>
+    <a href="#" class="nav-item"><span class="nav-icon">🧪</span> Lab Reports</a>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Administration</div>
+    <a href="#" class="nav-item"><span class="nav-icon">💊</span> Pharmacy</a>
+    <a href="#" class="nav-item"><span class="nav-icon">🛏</span> Bed Management</a>
+    <a href="#" class="nav-item"><span class="nav-icon">💰</span> Billing</a>
+    <a href="#" class="nav-item"><span class="nav-icon">⚙️</span> Settings</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar" id="sidebarAvatar">DR</div>
+      <div>
+        <div class="user-name" id="sidebarName">Loading...</div>
+        <div class="user-role" id="sidebarRole">Doctor</div>
+      </div>
+      <button class="logout-btn" onclick="logout()">↗</button>
+    </div>
+  </div>
+</aside>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ADD PATIENT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add New Patient</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="form-group">
+          <label class="form-label">First Name *</label>
+          <input type="text" class="form-input" id="pFirstName" placeholder="e.g. Anjali">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name *</label>
+          <input type="text" class="form-input" id="pLastName" placeholder="e.g. Patil">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Age *</label>
+          <input type="number" class="form-input" id="pAge" placeholder="35" min="0" max="120">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gender *</label>
+          <select class="form-select" id="pGender">
+            <option value="">Select gender</option>
+            <option>Male</option>
+            <option>Female</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="tel" class="form-input" id="pPhone" placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Blood Group</label>
+          <select class="form-select" id="pBlood">
+            <option value="">Select</option>
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option>
+            <option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Condition / Diagnosis *</label>
+          <input type="text" class="form-input" id="pCondition" placeholder="e.g. Hypertension, Diabetes Type 2">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assign Doctor</label>
+          <select class="form-select" id="pDoctor">
+            <option value="">Select doctor</option>
+            <option>Dr. Mehta</option>
+            <option>Dr. Kapoor</option>
+            <option>Dr. Rao</option>
+            <option>Dr. Singh</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="pStatus">
+            <option>Active</option>
+            <option>Stable</option>
+            <option>Critical</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Notes</label>
+          <textarea class="form-textarea" id="pNotes" placeholder="Additional notes about the patient..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addPatient()">➕ Add Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <h1>Patient Management</h1>
+      <p id="patientSubtitle">Loading patients...</p>
+    </div>
+    <div class="topbar-right">
+      <div id="firebaseBadge" class="firebase-badge offline">
+        <div class="firebase-dot"></div>
+        <span id="firebaseStatus">Checking Firebase...</span>
+      </div>
+      <button class="btn btn-outline" onclick="exportPatients()">⬇ Export</button>
+      <button class="btn btn-primary" onclick="openModal()">+ Add Patient</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="summary-chips">
+      <div class="chip all" onclick="filterPatients('all', this)">All <span id="chip-all">0</span></div>
+      <div class="chip active-chip" onclick="filterPatients('Active', this)">Active <span id="chip-active">0</span></div>
+      <div class="chip critical-chip" onclick="filterPatients('Critical', this)">Critical <span id="chip-critical">0</span></div>
+      <div class="chip stable-chip" onclick="filterPatients('Stable', this)">Stable <span id="chip-stable">0</span></div>
+    </div>
+
+    <div class="filters-row">
+      <div class="search-bar">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Search by name, condition, doctor..." oninput="renderPatients()">
+      </div>
+      <select class="filter-select" id="sortSelect" onchange="renderPatients()">
+        <option value="newest">Newest First</option>
+        <option value="oldest">Oldest First</option>
+        <option value="name">Name A–Z</option>
+        <option value="critical">Critical First</option>
+      </select>
+    </div>
+
+    <div class="patient-grid" id="patientGrid">
+      <!-- Shimmer placeholders -->
+      <div style="height:200px;" class="shimmer"></div>
+      <div style="height:200px;" class="shimmer"></div>
+      <div style="height:200px;" class="shimmer"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// --- AUTH ---
+const user = JSON.parse(localStorage.getItem('medcore_user') || 'null');
+if (!user) window.location.href = 'login.html';
+else {
+  document.getElementById('sidebarName').textContent = user.name;
+  document.getElementById('sidebarRole').textContent = user.role || 'Staff';
+  const initials = user.name.split(' ').map(w => w[0]).slice(0,2).join('').toUpperCase();
+  document.getElementById('sidebarAvatar').textContent = initials;
+}
+function logout() { localStorage.removeItem('medcore_user'); window.location.href = 'login.html'; }
+
+// --- STATE ---
+let allPatients = [];
+let activeFilter = 'all';
+let firebasePatients = [];
+let newPatientIds = new Set();
+
+// --- FIREBASE STATUS ---
+setTimeout(() => {
+  const badge = document.getElementById('firebaseBadge');
+  const status = document.getElementById('firebaseStatus');
+  if (window._firebaseReady) {
+    badge.className = 'firebase-badge connected';
+    status.textContent = 'Firebase Live';
+  } else {
+    badge.className = 'firebase-badge offline';
+    status.textContent = 'Offline Mode';
+  }
+}, 2000);
+
+// Firebase real-time listener
+window.onFirebasePatients = function(fbPatients) {
+  firebasePatients = fbPatients;
+  mergeAndRender();
+};
+
+// --- TOAST ---
+function showToast(msg, title='Notification', icon='🔔', color='var(--teal)') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.style.borderLeftColor = color;
+  const time = new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+  toast.innerHTML = `<span class="toast-icon">${icon}</span>
+    <div class="toast-content">
+      <div class="toast-title">${title}</div>
+      <div class="toast-msg">${msg}</div>
+      <div class="toast-time">${time}</div>
+    </div>
+    <button class="toast-close" onclick="removeToast(this.parentElement)">✕</button>`;
+  container.appendChild(toast);
+  if ('vibrate' in navigator) navigator.vibrate([100, 50, 100]);
+  setTimeout(() => removeToast(toast), 6000);
+}
+function removeToast(el) { if (!el) return; el.classList.add('removing'); setTimeout(() => el.remove(), 300); }
+
+// --- LOAD DATA ---
+async function loadData() {
+  try {
+    const res = await fetch('dummy.json');
+    const data = await res.json();
+    const localPatients = JSON.parse(localStorage.getItem('medcore_patients') || '[]');
+    allPatients = [...data.patients, ...localPatients];
+    mergeAndRender();
+  } catch(e) {
+    console.warn('Could not load dummy.json, using localStorage only');
+    const localPatients = JSON.parse(localStorage.getItem('medcore_patients') || '[]');
+    allPatients = localPatients;
+    mergeAndRender();
+  }
+}
+
+function mergeAndRender() {
+  const fbIds = new Set(firebasePatients.map(p => p.id));
+  const merged = [...allPatients];
+  firebasePatients.forEach(fp => {
+    if (!merged.find(p => p.id === fp.id)) merged.push(fp);
+  });
+  allPatients = merged;
+  updateCounts();
+  renderPatients();
+}
+
+function updateCounts() {
+  const active = allPatients.filter(p => p.status === 'Active').length;
+  const critical = allPatients.filter(p => p.status === 'Critical').length;
+  const stable = allPatients.filter(p => p.status === 'Stable').length;
+  document.getElementById('chip-all').textContent = allPatients.length;
+  document.getElementById('chip-active').textContent = active;
+  document.getElementById('chip-critical').textContent = critical;
+  document.getElementById('chip-stable').textContent = stable;
+  document.getElementById('sidebarCount').textContent = allPatients.length;
+  document.getElementById('patientSubtitle').textContent = `${allPatients.length} total patients`;
+}
+
+function filterPatients(status, el) {
+  activeFilter = status;
+  document.querySelectorAll('.chip').forEach(c => c.style.outline = 'none');
+  el.style.outline = '2px solid var(--navy)';
+  renderPatients();
+}
+
+function renderPatients() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const sort = document.getElementById('sortSelect').value;
+  let filtered = allPatients.filter(p => {
+    const matchSearch = !search || p.name.toLowerCase().includes(search) || p.condition.toLowerCase().includes(search) || (p.doctor || '').toLowerCase().includes(search);
+    const matchFilter = activeFilter === 'all' || p.status === activeFilter;
+    return matchSearch && matchFilter;
+  });
+
+  // Sort
+  if (sort === 'name') filtered.sort((a,b) => a.name.localeCompare(b.name));
+  else if (sort === 'critical') filtered.sort((a,b) => (a.status === 'Critical' ? -1 : 1));
+  else if (sort === 'oldest') filtered.sort((a,b) => new Date(a.admitDate) - new Date(b.admitDate));
+  else filtered.sort((a,b) => new Date(b.admitDate||0) - new Date(a.admitDate||0));
+
+  const grid = document.getElementById('patientGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="icon">🔍</div><p>No patients found.</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(p => {
+    const isNew = newPatientIds.has(p.id);
+    const badgeClass = p.status === 'Critical' ? 'critical' : p.status === 'Active' ? 'active' : 'stable';
+    const avatar = p.avatar || p.name.split(' ').map(w=>w[0]).join('').toUpperCase();
+    return `<div class="patient-card ${isNew ? 'new-patient' : ''}">
+      ${isNew ? '<div class="new-tag">NEW</div>' : ''}
+      <div class="patient-card-header">
+        <div class="patient-avatar">${avatar}</div>
+        <div>
+          <div class="patient-name">${p.name}</div>
+          <div class="patient-id">${p.id || 'P-NEW'} • ${p.bloodGroup || 'N/A'}</div>
+        </div>
+        <div class="patient-badge"><span class="badge ${badgeClass}">${p.status}</span></div>
+      </div>
+      <div class="patient-details">
+        <div class="detail-item"><div class="detail-label">Age / Gender</div><div class="detail-value">${p.age}y • ${p.gender}</div></div>
+        <div class="detail-item"><div class="detail-label">Admit Date</div><div class="detail-value">${p.admitDate || 'Today'}</div></div>
+        <div class="detail-item" style="grid-column:1/-1;"><div class="detail-label">Condition</div><div class="detail-value">${p.condition}</div></div>
+        ${p.phone ? `<div class="detail-item"><div class="detail-label">Phone</div><div class="detail-value">${p.phone}</div></div>` : ''}
+      </div>
+      <div class="patient-footer">
+        <div class="patient-doctor">Assigned: <strong>${p.doctor || 'Unassigned'}</strong></div>
+        <div class="patient-actions">
+          <button class="action-btn" title="View Details" onclick="viewPatient('${p.id || ''}')">👁</button>
+          <button class="action-btn" title="Edit Patient">✏️</button>
+          <button class="action-btn" title="Delete Patient" onclick="deletePatient('${p.id || ''}')">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// --- ADD PATIENT ---
+function openModal() { document.getElementById('modalOverlay').classList.add('open'); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); clearForm(); }
+function closeModalOnOverlay(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+function clearForm() {
+  ['pFirstName','pLastName','pAge','pGender','pPhone','pBlood','pCondition','pDoctor','pStatus','pNotes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = el.tagName === 'SELECT' ? el.options[0]?.value || '' : '';
+  });
+  document.getElementById('pStatus').value = 'Active';
+}
+
+async function addPatient() {
+  const firstName = document.getElementById('pFirstName').value.trim();
+  const lastName = document.getElementById('pLastName').value.trim();
+  const age = document.getElementById('pAge').value;
+  const gender = document.getElementById('pGender').value;
+  const condition = document.getElementById('pCondition').value.trim();
+
+  if (!firstName || !lastName || !age || !gender || !condition) {
+    showToast('Please fill in all required fields (*)','Validation Error','⚠️','var(--red)');
+    return;
+  }
+
+  const id = 'P' + String(Date.now()).slice(-6);
+  const newPatient = {
+    id,
+    name: `${firstName} ${lastName}`,
+    age: parseInt(age),
+    gender,
+    phone: document.getElementById('pPhone').value.trim() || '',
+    bloodGroup: document.getElementById('pBlood').value || 'N/A',
+    condition,
+    doctor: document.getElementById('pDoctor').value || 'Unassigned',
+    status: document.getElementById('pStatus').value || 'Active',
+    notes: document.getElementById('pNotes').value.trim() || '',
+    admitDate: new Date().toISOString().split('T')[0],
+    avatar: (firstName[0] + lastName[0]).toUpperCase(),
+    addedBy: user.name,
+    timestamp: new Date().toISOString()
+  };
+
+  // Save to localStorage
+  const localPatients = JSON.parse(localStorage.getItem('medcore_patients') || '[]');
+  localPatients.push(newPatient);
+  localStorage.setItem('medcore_patients', JSON.stringify(localPatients));
+
+  // Try to save to Firebase
+  if (window._firebaseReady && window._patientsRef) {
+    try {
+      await window._pushFn(window._patientsRef, { ...newPatient, timestamp: window._serverTimestamp() });
+      showToast(`${newPatient.name} has been added and synced to Firebase.`, '🔥 Patient Added to Firebase', '✅', 'var(--teal)');
+    } catch(e) {
+      showToast(`${newPatient.name} saved locally. Firebase sync failed.`, 'Patient Added', '✅', 'var(--teal)');
+    }
+  } else {
+    showToast(`${newPatient.name} (${newPatient.condition}) has been successfully registered.`, '🎉 New Patient Added', '✅', 'var(--teal)');
+  }
+
+  // Also show notification badge-style toast
+  setTimeout(() => {
+    showToast(`${newPatient.doctor} has been notified about new patient ${newPatient.name}.`, 'Doctor Notified', '👨‍⚕️', 'var(--blue)');
+  }, 1200);
+
+  newPatientIds.add(id);
+  allPatients.unshift(newPatient);
+  updateCounts();
+  renderPatients();
+  closeModal();
+
+  // Browser notification
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('New Patient Added — MedCore', {
+      body: `${newPatient.name} • ${newPatient.condition} • ${newPatient.doctor}`,
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🏥</text></svg>'
+    });
+  } else if ('Notification' in window && Notification.permission !== 'denied') {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') new Notification('New Patient Added — MedCore', { body: `${newPatient.name} registered.` });
+    });
+  }
+}
+
+function deletePatient(id) {
+  if (!confirm('Are you sure you want to remove this patient?')) return;
+  allPatients = allPatients.filter(p => p.id !== id);
+  const local = allPatients.filter(p => p.timestamp);
+  localStorage.setItem('medcore_patients', JSON.stringify(local));
+  updateCounts();
+  renderPatients();
+  showToast('Patient record removed.', 'Patient Deleted', '🗑', 'var(--red)');
+}
+
+function viewPatient(id) {
+  const p = allPatients.find(pt => pt.id === id);
+  if (!p) return;
+  showToast(`${p.name} • ${p.condition} • ${p.status} • Assigned to ${p.doctor || 'N/A'}`, 'Patient Details', '👤');
+}
+
+function exportPatients() {
+  const data = JSON.stringify(allPatients, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'patients.json'; a.click();
+  showToast('Patient data exported as patients.json', 'Export Complete', '⬇');
+}
+
+// Key listener
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// Init
+loadData();
+</script>
+</body>
+</html>

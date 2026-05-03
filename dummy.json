@@ -1,0 +1,107 @@
+{
+  "patients": [
+    {
+      "id": "P001",
+      "name": "Aanya Sharma",
+      "age": 34,
+      "gender": "Female",
+      "condition": "Hypertension",
+      "status": "Active",
+      "doctor": "Dr. Mehta",
+      "phone": "+91 98765 43210",
+      "email": "aanya.sharma@email.com",
+      "admitDate": "2026-04-15",
+      "bloodGroup": "O+",
+      "avatar": "AS"
+    },
+    {
+      "id": "P002",
+      "name": "Rohan Verma",
+      "age": 52,
+      "gender": "Male",
+      "condition": "Diabetes Type 2",
+      "status": "Critical",
+      "doctor": "Dr. Kapoor",
+      "phone": "+91 87654 32109",
+      "email": "rohan.verma@email.com",
+      "admitDate": "2026-04-20",
+      "bloodGroup": "A+",
+      "avatar": "RV"
+    },
+    {
+      "id": "P003",
+      "name": "Priya Nair",
+      "age": 28,
+      "gender": "Female",
+      "condition": "Migraine",
+      "status": "Stable",
+      "doctor": "Dr. Rao",
+      "phone": "+91 76543 21098",
+      "email": "priya.nair@email.com",
+      "admitDate": "2026-04-22",
+      "bloodGroup": "B+",
+      "avatar": "PN"
+    },
+    {
+      "id": "P004",
+      "name": "Kiran Desai",
+      "age": 61,
+      "gender": "Male",
+      "condition": "Cardiac Arrhythmia",
+      "status": "Critical",
+      "doctor": "Dr. Mehta",
+      "phone": "+91 65432 10987",
+      "email": "kiran.desai@email.com",
+      "admitDate": "2026-04-28",
+      "bloodGroup": "AB-",
+      "avatar": "KD"
+    },
+    {
+      "id": "P005",
+      "name": "Meera Iyer",
+      "age": 45,
+      "gender": "Female",
+      "condition": "Asthma",
+      "status": "Active",
+      "doctor": "Dr. Kapoor",
+      "phone": "+91 54321 09876",
+      "email": "meera.iyer@email.com",
+      "admitDate": "2026-05-01",
+      "bloodGroup": "O-",
+      "avatar": "MI"
+    },
+    {
+      "id": "P006",
+      "name": "Arjun Singh",
+      "age": 38,
+      "gender": "Male",
+      "condition": "Fractured Femur",
+      "status": "Stable",
+      "doctor": "Dr. Rao",
+      "phone": "+91 43210 98765",
+      "email": "arjun.singh@email.com",
+      "admitDate": "2026-05-02",
+      "bloodGroup": "A-",
+      "avatar": "AS"
+    }
+  ],
+  "stats": {
+    "totalPatients": 248,
+    "activePatients": 186,
+    "criticalCases": 12,
+    "appointmentsToday": 34,
+    "bedOccupancy": 78,
+    "staffOnDuty": 42
+  },
+  "appointments": [
+    { "id": "A001", "patient": "Aanya Sharma", "doctor": "Dr. Mehta", "time": "09:00 AM", "type": "Cardiology", "status": "Confirmed" },
+    { "id": "A002", "patient": "Rohan Verma", "doctor": "Dr. Kapoor", "time": "10:30 AM", "type": "Endocrinology", "status": "Pending" },
+    { "id": "A003", "patient": "Priya Nair", "doctor": "Dr. Rao", "time": "11:00 AM", "type": "Neurology", "status": "Confirmed" },
+    { "id": "A004", "patient": "Kiran Desai", "doctor": "Dr. Mehta", "time": "02:00 PM", "type": "Cardiology", "status": "Confirmed" }
+  ],
+  "doctors": [
+    { "id": "D001", "name": "Dr. Mehta", "specialty": "Cardiology", "patients": 84, "rating": 4.9 },
+    { "id": "D002", "name": "Dr. Kapoor", "specialty": "Endocrinology", "patients": 72, "rating": 4.7 },
+    { "id": "D003", "name": "Dr. Rao", "specialty": "Neurology", "patients": 68, "rating": 4.8 }
+  ]
+}

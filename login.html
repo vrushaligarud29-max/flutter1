@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCore – Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --teal: #0d9488;
+    --teal-dark: #0f766e;
+    --teal-light: #ccfbf1;
+    --navy: #0f172a;
+    --slate: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #f8fafc;
+    --white: #ffffff;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Left Panel */
+  .left-panel {
+    flex: 1;
+    background: linear-gradient(145deg, #0f172a 0%, #134e4a 60%, #0d9488 100%);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    overflow: hidden;
+  }
+
+  .left-panel::before {
+    content: '';
+    position: absolute;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(13,148,136,0.25) 0%, transparent 70%);
+    top: -100px; left: -100px;
+  }
+
+  .left-panel::after {
+    content: '';
+    position: absolute;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(13,148,136,0.15) 0%, transparent 70%);
+    bottom: -80px; right: -80px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .brand-icon {
+    width: 44px; height: 44px;
+    background: var(--teal);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+
+  .brand-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: #fff;
+    letter-spacing: -0.5px;
+  }
+
+  .hero-text {
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-text h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 4vw, 52px);
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+
+  .hero-text h1 span { color: #5eead4; }
+
+  .hero-text p {
+    color: rgba(255,255,255,0.65);
+    font-size: 16px;
+    line-height: 1.7;
+    max-width: 380px;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 32px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .stat { border-left: 2px solid rgba(255,255,255,0.2); padding-left: 16px; }
+  .stat-num { font-size: 28px; font-weight: 600; color: #fff; }
+  .stat-label { font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+  /* Right Panel */
+  .right-panel {
+    width: 480px;
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+    box-shadow: -20px 0 60px rgba(0,0,0,0.08);
+  }
+
+  .form-container { width: 100%; max-width: 380px; }
+
+  .form-header { margin-bottom: 40px; }
+  .form-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    color: var(--navy);
+    margin-bottom: 8px;
+  }
+  .form-header p { color: var(--muted); font-size: 15px; }
+
+  .form-group { margin-bottom: 20px; }
+
+  .form-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--slate);
+    margin-bottom: 8px;
+    letter-spacing: 0.3px;
+  }
+
+  .input-wrap { position: relative; }
+
+  .input-icon {
+    position: absolute;
+    left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 16px;
+    pointer-events: none;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 13px 14px 13px 42px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--navy);
+    background: var(--bg);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  .form-input:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(13,148,136,0.12);
+    background: #fff;
+  }
+
+  .toggle-pw {
+    position: absolute;
+    right: 14px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-size: 16px;
+    padding: 4px;
+  }
+
+  .form-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+
+  .remember { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--slate); cursor: pointer; }
+  .remember input { accent-color: var(--teal); width: 15px; height: 15px; cursor: pointer; }
+  .forgot { font-size: 14px; color: var(--teal); text-decoration: none; font-weight: 500; }
+  .forgot:hover { text-decoration: underline; }
+
+  .btn-login {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+    letter-spacing: 0.3px;
+    box-shadow: 0 4px 16px rgba(13,148,136,0.35);
+  }
+
+  .btn-login:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(13,148,136,0.4); }
+  .btn-login:active { transform: translateY(0); }
+
+  .divider { text-align: center; margin: 24px 0; color: var(--muted); font-size: 13px; position: relative; }
+  .divider::before, .divider::after {
+    content: ''; position: absolute; top: 50%; width: 42%; height: 1px; background: var(--border);
+  }
+  .divider::before { left: 0; } .divider::after { right: 0; }
+
+  .signup-link { text-align: center; font-size: 14px; color: var(--muted); }
+  .signup-link a { color: var(--teal); font-weight: 600; text-decoration: none; }
+  .signup-link a:hover { text-decoration: underline; }
+
+  .error-msg {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  .success-msg {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #16a34a;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .left-panel { display: none; }
+    .right-panel { width: 100%; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="left-panel">
+  <div class="brand">
+    <div class="brand-icon">🏥</div>
+    <span class="brand-name">MedCore</span>
+  </div>
+
+  <div class="hero-text">
+    <h1>Healthcare<br>Management<br><span>Simplified.</span></h1>
+    <p>A unified platform for managing patients, appointments, and clinical operations — all in one secure, intelligent dashboard.</p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-num">248+</div>
+      <div class="stat-label">Active Patients</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">42</div>
+      <div class="stat-label">Staff on Duty</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">98%</div>
+      <div class="stat-label">Uptime</div>
+    </div>
+  </div>
+</div>
+
+<div class="right-panel">
+  <div class="form-container">
+    <div class="form-header">
+      <h2>Welcome back</h2>
+      <p>Sign in to your MedCore account</p>
+    </div>
+
+    <div class="error-msg" id="errorMsg">⚠️ Invalid credentials. Please try again.</div>
+    <div class="success-msg" id="successMsg">✓ Login successful! Redirecting...</div>
+
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <div class="input-wrap">
+        <span class="input-icon">✉</span>
+        <input type="email" class="form-input" id="email" placeholder="doctor@medcore.in" autocomplete="email">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔒</span>
+        <input type="password" class="form-input" id="password" placeholder="Enter your password" autocomplete="current-password">
+        <button class="toggle-pw" onclick="togglePw()" id="toggleBtn" type="button">👁</button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="remember">
+        <input type="checkbox" id="remember"> Remember me
+      </label>
+      <a href="#" class="forgot">Forgot password?</a>
+    </div>
+
+    <button class="btn-login" onclick="handleLogin()">Sign In</button>
+
+    <div class="divider">or</div>
+
+    <div class="signup-link">
+      Don't have an account? <a href="signup.html">Create account</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Check if already logged in
+  if (localStorage.getItem('medcore_user')) {
+    window.location.href = 'dashboard.html';
+  }
+
+  // Check for registration success message
+  if (sessionStorage.getItem('registered')) {
+    document.getElementById('successMsg').textContent = '✓ Account created! Please log in.';
+    document.getElementById('successMsg').style.display = 'block';
+    sessionStorage.removeItem('registered');
+  }
+
+  function togglePw() {
+    const pw = document.getElementById('password');
+    const btn = document.getElementById('toggleBtn');
+    if (pw.type === 'password') { pw.type = 'text'; btn.textContent = '🙈'; }
+    else { pw.type = 'password'; btn.textContent = '👁'; }
+  }
+
+  function handleLogin() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const remember = document.getElementById('remember').checked;
+    const errorMsg = document.getElementById('errorMsg');
+    const successMsg = document.getElementById('successMsg');
+
+    errorMsg.style.display = 'none';
+    successMsg.style.display = 'none';
+
+    if (!email || !password) {
+      errorMsg.textContent = '⚠️ Please fill in all fields.';
+      errorMsg.style.display = 'block';
+      return;
+    }
+
+    // Get users from localStorage
+    const users = JSON.parse(localStorage.getItem('medcore_users') || '[]');
+
+    // Also allow demo account
+    const demoUser = { email: 'demo@medcore.in', password: 'demo123', name: 'Dr. Demo User', role: 'Administrator' };
+    const allUsers = [...users, demoUser];
+
+    const user = allUsers.find(u => u.email === email && u.password === password);
+
+    if (user) {
+      const userData = { email: user.email, name: user.name, role: user.role || 'Doctor' };
+      if (remember) {
+        localStorage.setItem('medcore_user', JSON.stringify(userData));
+      } else {
+        sessionStorage.setItem('medcore_user', JSON.stringify(userData));
+        localStorage.setItem('medcore_user', JSON.stringify(userData));
+      }
+      successMsg.style.display = 'block';
+      setTimeout(() => window.location.href = 'dashboard.html', 1000);
+    } else {
+      errorMsg.textContent = '⚠️ Invalid email or password. Try demo@medcore.in / demo123';
+      errorMsg.style.display = 'block';
+    }
+  }
+
+  // Enter key submit
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+</script>
+</body>
+</html>
